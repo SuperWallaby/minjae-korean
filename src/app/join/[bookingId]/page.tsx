@@ -476,7 +476,7 @@ export default function JoinGuidePage() {
           <div className="mt-2 text-sm text-muted-foreground sm:text-base">
             {bookingStatus === "cancelled"
               ? "Your booking has been cancelled."
-              : "Your session with Minjae is booked."}
+              : "Your session with Minjae is booked. A confirmation email was sent to your booking email."}
           </div>
         </div>
 

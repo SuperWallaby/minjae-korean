@@ -28,7 +28,6 @@ import {
   type ConfirmBookingContact,
 } from "@/components/booking/ConfirmBookingModal";
 import { TopProgressBar } from "@/components/ui/TopProgressBar";
-import { SegmentedToggle } from "@/components/ui/SegmentedToggle";
 
 const BUSINESS_TIME_ZONE = "Asia/Seoul";
 
@@ -87,8 +86,8 @@ export default function BookingPage() {
   const session = useMockSession();
   const router = useRouter();
   const desktopGridScrollerRef = React.useRef<HTMLDivElement | null>(null);
-  const [durationMin, setDurationMin] = React.useState<25 | 50>(25);
-  const creditsNeeded = durationMin === 50 ? 2 : 1;
+  const [durationMin] = React.useState<25 | 50>(25);
+  const creditsNeeded = 1;
   // Show today as the left-most day by default (not week-start)
   const [weekStart, setWeekStart] = React.useState<Date>(() => {
     const d = new Date();
@@ -698,34 +697,14 @@ export default function BookingPage() {
               Pick Session time
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
-              Choose a time for Korean session with Minjae.
+              Each booking is a 30-minute 1:1 lesson and uses 1 credit.
             </p>
           </div>
           <SkipUpdate skip={profileLoading || slotsLoading}>
             <div className="flex flex-wrap items-center gap-2">
-              <SegmentedToggle
-                size="lg"
-                value={durationMin}
-                options={[
-                  { value: 25, label: "25 min" },
-                  { value: 50, label: "50 min" },
-                ]}
-                onChange={(next) => {
-                  setDurationMin(next);
-                  if (next === 50) {
-                    // If current selection is not eligible for 50, clear it.
-                    if (!selectedSlot) return;
-                    const nextSlot =
-                      slotByDateStartMin[selectedSlot.dateKey]?.get(
-                        selectedSlot.startMin + 30,
-                      ) ?? null;
-                    const nextCanBook =
-                      nextSlot &&
-                      (nextSlot.available > 0 || nextSlot.fakeBooked);
-                    if (!nextCanBook) setSelectedSlotId(null);
-                  }
-                }}
-              />
+              <div className="rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium">
+                30 min · 1 credit
+              </div>
               {/* <Link
                 href={session.state.user ? "/account" : "/login?next=/booking"}
                 className="inline-flex"
@@ -1060,7 +1039,7 @@ export default function BookingPage() {
                         ? "Please sign in"
                         : (profile?.creditsRemaining ?? 0) < creditsNeeded
                           ? `${creditsNeeded} credits required`
-                          : `${creditsNeeded} credit${creditsNeeded === 1 ? "" : "s"} will be used`}
+                          : `${creditsNeeded} credit${creditsNeeded === 1 ? "" : "s"} for this 30-minute lesson`}
                     </div>
                   </SkipUpdate>
 
@@ -1082,7 +1061,7 @@ export default function BookingPage() {
                                 {pad2(d.getMinutes())}
                               </div>
                               <div className="mt-1 text-xs text-muted-foreground">
-                                {b.durationMin} min · booked
+                                {b.durationMin === 50 ? 60 : 30} min · booked
                               </div>
                             </div>
                           );
@@ -1119,7 +1098,7 @@ export default function BookingPage() {
                   {session.state.user &&
                     (profile?.creditsRemaining ?? 0) < creditsNeeded && (
                       <Button asChild className="w-full" variant="ghost">
-                        <Link href="/#ways-to-use">Get credits</Link>
+                        <Link href="/korean-lessons#prices">Get credits</Link>
                       </Button>
                     )}
                 </CardFooter>
@@ -1137,8 +1116,8 @@ export default function BookingPage() {
                     alt="Head"
                     className="inline-block mr-2 -mt-2  "
                   />
-                  This session is working with Google Meet. You will receive a
-                  link to the meeting after you book the session.
+                  This session is working with Google Meet. After you book, a
+                  confirmation email with the meeting link goes to your email.
                 </CardContent>
               </Card>
               {session.state.user && creditsLabel && (
@@ -1147,7 +1126,7 @@ export default function BookingPage() {
                   variant="ghost"
                   className="w-full hover:bg-muted text-stone-500 rounded-md px-3 py-2 text-center text-sm justify-center flex mt-2"
                 >
-                  <Link href="/#ways-to-use">{creditsLabel}</Link>
+                  <Link href="/korean-lessons#prices">{creditsLabel}</Link>
                 </Button>
               )}
             </div>
@@ -1187,8 +1166,8 @@ export default function BookingPage() {
             <Button variant="outline" onClick={() => setGate("none")}>
               Maybe later
             </Button>
-            <Link href="/#ways-to-use">
-              <Button>Get class pass</Button>
+            <Link href="/korean-lessons#prices">
+              <Button>Get credits</Button>
             </Link>
           </>
         }

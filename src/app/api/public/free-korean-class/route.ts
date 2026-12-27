@@ -1,5 +1,9 @@
 import { NextRequest } from "next/server";
 
+import {
+  sendStudentConfirmation,
+  trialStudentConfirmation,
+} from "@/lib/classBookingEmail";
 import { sendResendEmail } from "@/lib/resendEmail";
 import { insertTrialRequest } from "@/lib/trialRequestsRepo";
 
@@ -117,7 +121,7 @@ export async function POST(req: NextRequest) {
       `Preferred time (KST): ${slotLabel}`,
       `Slot ISO: ${when.toISOString()}`,
       "",
-      "Price after trial: $5 per session",
+      "Price after trial: $8 per 30-minute session (less in packs)",
     ].join("\n");
     const html = `
       <div style="font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; line-height: 1.55; color: #1d1d1f; max-width: 560px;">
@@ -144,7 +148,7 @@ export async function POST(req: NextRequest) {
             <td style="padding: 6px 0;">${esc(slotLabel)} KST</td>
           </tr>
         </table>
-        <p style="margin: 0; font-size: 13px; color: #6e6e73;">After the trial, 1-on-1 tutoring is $5 per session.</p>
+        <p style="margin: 0; font-size: 13px; color: #6e6e73;">After the trial: $8 per 30-minute session. Packs: 4 for $28, 10 for $64, 30 for $168. Kakao: https://open.kakao.com/o/gSHJ3aOi</p>
       </div>
     `.trim();
 
@@ -180,7 +184,23 @@ export async function POST(req: NextRequest) {
       if (!saved) throw e;
     }
 
-    return json(req, { ok: true });
+    let emailed = false;
+    try {
+      const mail = trialStudentConfirmation({
+        name,
+        slotLabel,
+        levelLabel: levelLabel(level),
+      });
+      emailed = await sendStudentConfirmation({
+        to: email,
+        ...mail,
+        replyTo: NOTIFY_TO,
+      });
+    } catch (e) {
+      console.error("[free-korean-class] student email", e);
+    }
+
+    return json(req, { ok: true, emailed });
   } catch (e) {
     console.error("[free-korean-class]", e);
     return json(

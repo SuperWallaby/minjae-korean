@@ -129,7 +129,9 @@ export function FreeKoreanClassOffer({
   const [website, setWebsite] = useState("");
   const [sending, setSending] = useState(false);
   const [thanks, setThanks] = useState(false);
+  const [emailed, setEmailed] = useState(false);
   const [error, setError] = useState("");
+  const [step, setStep] = useState<"offer" | "book">("offer");
 
   const slots = useMemo(() => slotsFor(date), [date]);
 
@@ -192,6 +194,7 @@ export function FreeKoreanClassOffer({
       );
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.ok) throw new Error("send failed");
+      setEmailed(Boolean(json?.emailed));
       setThanks(true);
     } catch {
       setError("Could not send. Try again or email minjae@kajakorean.com.");
@@ -201,52 +204,28 @@ export function FreeKoreanClassOffer({
 
   const pricesHref = koreanLessonsPath(surface);
 
+  function goBook() {
+    setStep("book");
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function goOffer() {
+    setStep("offer");
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  const foot = (
+    <p className={styles.subFoot}>
+      <a href={KAKAO_OPEN_CHAT} target="_blank" rel="noopener noreferrer">
+        {LESSON_COPY.kakaoLabel}
+      </a>
+      <span aria-hidden="true"> · </span>
+      <Link href={pricesHref}>{LESSON_COPY.priceLinkLabel}</Link>
+    </p>
+  );
+
   return (
     <article className={styles.page}>
-      <p className={styles.kicker}>{LESSON_COPY.kicker}</p>
-      <div className={styles.intro}>
-        <div className={styles.profile}>
-          <Image
-            src="/placeholders/minjae-desk.jpg"
-            alt="Minjae"
-            fill
-            className={styles.profileImg}
-            sizes="108px"
-            priority
-          />
-        </div>
-        <h1 className={styles.title}>{LESSON_COPY.title}</h1>
-      </div>
-      <p className={styles.body}>{LESSON_COPY.lead}</p>
-      <p className={styles.body}>{LESSON_COPY.saveTime}</p>
-      <ul className={styles.perks}>
-        {LESSON_COPY.perks.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-      <p className={styles.body}>
-        {LESSON_COPY.trialLine}{" "}
-        <Link className={styles.priceLink} href={pricesHref}>
-          {LESSON_COPY.priceLinkLabel}
-        </Link>
-      </p>
-      <a
-        className={styles.kakao}
-        href={KAKAO_OPEN_CHAT}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        {LESSON_COPY.kakaoCta}
-      </a>
-      <figure className={styles.figure}>
-        <Image
-          className={styles.art}
-          src="/brand/minjae-phone-lesson.jpg?v=1"
-          alt="Minjae on a phone lesson"
-          width={1024}
-          height={682}
-        />
-      </figure>
       {thanks ? (
         <section className={styles.ticket} role="status">
           <p className={styles.ticketKicker}>Reservation confirmed</p>
@@ -276,18 +255,60 @@ export function FreeKoreanClassOffer({
             </div>
           </dl>
           <p className={styles.ticketNote}>
-            I&apos;ll email you shortly to confirm the call. Check your inbox
-            (and spam) at <strong>{email.trim()}</strong>. Questions in the
-            meantime?{" "}
+            {emailed ? (
+              <>
+                A confirmation email was sent to{" "}
+                <strong>{email.trim()}</strong>. Check your inbox and spam.
+              </>
+            ) : (
+              <>
+                Your request is in. If a confirmation email does not arrive at{" "}
+                <strong>{email.trim()}</strong>, message me.
+              </>
+            )}{" "}
+            Questions?{" "}
             <a href={KAKAO_OPEN_CHAT} target="_blank" rel="noopener noreferrer">
               Message me on KakaoTalk
             </a>
             .
           </p>
         </section>
+      ) : step === "offer" ? (
+        <div className={styles.offer}>
+          <p className={styles.kicker}>{LESSON_COPY.kicker}</p>
+          <div className={styles.intro}>
+            <div className={styles.profile}>
+              <Image
+                src="/placeholders/minjae-desk.jpg"
+                alt="Minjae"
+                fill
+                className={styles.profileImg}
+                sizes="108px"
+                priority
+              />
+            </div>
+            <h1 className={styles.title}>{LESSON_COPY.title}</h1>
+          </div>
+          <p className={styles.body}>{LESSON_COPY.lead}</p>
+          <p className={styles.body}>{LESSON_COPY.saveTime}</p>
+          <ul className={styles.perks}>
+            {LESSON_COPY.perks.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <button className={styles.mainCta} type="button" onClick={goBook}>
+            {LESSON_COPY.bookCta}
+          </button>
+          <p className={styles.trialNote}>{LESSON_COPY.trialLine}</p>
+          {foot}
+        </div>
       ) : (
         <>
-      <h2 className={styles.sectionTitle}>Reserve a time</h2>
+          <button className={styles.backLink} type="button" onClick={goOffer}>
+            ← Back
+          </button>
+          <p className={styles.kicker}>{LESSON_COPY.kicker}</p>
+          <h2 className={styles.sectionTitle}>Reserve a time</h2>
         <form className={styles.form} onSubmit={onSubmit}>
           {error ? (
             <p className={styles.error} role="alert">
@@ -451,6 +472,7 @@ export function FreeKoreanClassOffer({
             {sending ? "Reserving…" : "Reserve Trial"}
           </button>
         </form>
+          {foot}
         </>
       )}
     </article>

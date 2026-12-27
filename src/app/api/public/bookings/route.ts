@@ -5,6 +5,11 @@ import { createBooking, deleteBooking, listBookingsByEmail, listBookingsByStuden
 import { getSlotById, getSlotsByIds, releaseSlot, tryReserveSlot } from "@/lib/slotsRepo";
 import { consumeCreditsByStudentId, getStudentById, patchStudent, restoreCreditsByStudentId, upsertStudentByEmail } from "@/lib/studentsRepo";
 import { createMeetEvent } from "@/lib/googleCalendarMeet";
+import {
+  bookingJoinUrl,
+  paidBookingConfirmation,
+  sendStudentConfirmation,
+} from "@/lib/classBookingEmail";
 
 function uid() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -24,6 +29,35 @@ function newBookingCode() {
 function meetingProviderFromEnv(): "kaja_meet" | "google_meet" {
   const v = (process.env.MEETING_PROVIDER ?? "").trim().toLowerCase();
   return v === "google_meet" ? "google_meet" : "kaja_meet";
+}
+
+async function emailStudentBooking(args: {
+  booking: Booking;
+  slot: { dateKey: string; startMin: number };
+  meetUrl?: string;
+}) {
+  const to = (args.booking.email ?? "").trim().toLowerCase();
+  if (!to) return;
+  const ZONE = "Asia/Seoul";
+  const start = DateTime.fromISO(args.slot.dateKey, { zone: ZONE })
+    .startOf("day")
+    .plus({ minutes: args.slot.startMin });
+  const end = start.plus({ minutes: args.booking.durationMin });
+  const timeLabel = `${start.toFormat("ccc, MMM d")} · ${start.toFormat("h:mm a")}–${end.toFormat("h:mm a")} (Seoul Time)`;
+  const bookingKey = String(args.booking.code || args.booking.id);
+  try {
+    const mail = paidBookingConfirmation({
+      name: args.booking.name,
+      timeLabel,
+      durationMin: args.booking.durationMin,
+      bookingKey,
+      joinUrl: bookingJoinUrl(bookingKey),
+      meetUrl: args.meetUrl,
+    });
+    await sendStudentConfirmation({ to, ...mail });
+  } catch (e) {
+    console.error("[bookings] student email", e);
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -180,8 +214,15 @@ Booking ID: ${booking.id}
           meetError: "",
         });
 
+        const confirmed = updated ?? { ...booking, meetUrl: meet.meetUrl };
+        await emailStudentBooking({
+          booking: confirmed,
+          slot,
+          meetUrl: meet.meetUrl,
+        });
+
         return new Response(
-          JSON.stringify({ ok: true, booking: updated ?? { ...booking, meetUrl: meet.meetUrl } }),
+          JSON.stringify({ ok: true, booking: confirmed }),
           { status: 201 },
         );
       } catch {
@@ -209,6 +250,7 @@ Booking ID: ${booking.id}
     }
 
     // Internal Meet mode (default): keep existing behavior.
+    await emailStudentBooking({ booking, slot });
     return new Response(JSON.stringify({ ok: true, booking }), { status: 201 });
   } catch (e) {
     return new Response(JSON.stringify({ ok: false, error: String(e) }), { status: 500 });

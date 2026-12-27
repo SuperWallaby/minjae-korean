@@ -232,7 +232,8 @@ export function ConfirmBookingModal(props: {
         </div>
         <div className="rounded-md border flex items-center gap-2 border-border bg-muted/40 p-3">
           <CheckCircle strokeWidth={1.5} className="w-4 h-4 " />
-          Cancellations are allowed up to 1 hour before the session.
+          A confirmation email goes to this address. Cancellations are allowed
+          up to 1 hour before the session.
         </div>
         {/* <div className="text-xs text-muted-foreground">
           Having trouble?{" "}
